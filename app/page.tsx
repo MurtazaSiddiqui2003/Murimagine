@@ -276,8 +276,8 @@ export default function Home() {
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-0 overflow-hidden"><div className="absolute -top-48 left-[18%] h-[520px] w-[520px] rounded-full bg-violet-700/10 blur-[150px]" /><div className="absolute right-[-12rem] top-[28rem] h-[480px] w-[480px] rounded-full bg-cyan-500/[0.07] blur-[150px]" /><div className="absolute bottom-[-15rem] left-[-10rem] h-[420px] w-[420px] rounded-full bg-fuchsia-600/[0.06] blur-[140px]" /></div>
       <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#080914]/85 backdrop-blur-2xl">
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
-          <a href="#" className="flex items-center gap-3" aria-label="Image Atelier home">
-            <span className="grid h-10 w-10 place-items-center rounded-xl border border-violet-300/20 bg-gradient-to-br from-violet-500 to-blue-600 text-white shadow-[0_0_28px_rgba(124,58,237,0.35)]"><WandSparkles size={19} /></span>
+          <a href="/" className="flex items-center gap-3" aria-label="Murimagine home">
+            <img src="/images/murimagine-logo.png" alt="" className="h-11 w-11 rounded-xl object-contain" />
             <span>
               <span className="block text-[15px] font-semibold tracking-[-0.04em] text-white">Murimagine</span>
               <span className="mt-0.5 block text-[10px] uppercase tracking-[0.2em] text-violet-300/70">AI creative studio</span>
