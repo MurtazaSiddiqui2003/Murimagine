@@ -31,6 +31,9 @@ export default function Home() {
   const [references, setReferences] = useState<ReferenceImage[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [showRatios, setShowRatios] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [zoom, setZoom] = useState(100);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -227,15 +230,24 @@ export default function Home() {
             <span className="mb-1 inline-flex items-center gap-2 text-[11px] text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-[#8e9b7c]" /> Early access · Personal workspace</span>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e1b]/90 shadow-[0_24px_90px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+          <div ref={canvasRef} className={`overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e1b]/90 shadow-[0_24px_90px_rgba(0,0,0,0.35)] backdrop-blur-xl ${isFullscreen ? "flex min-h-screen flex-col rounded-none border-0" : ""}`}>
             <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3.5 sm:px-5">
               <span className="text-xs font-semibold tracking-wide text-slate-100">Canvas <span className="ml-2 text-[10px] font-normal uppercase tracking-[0.16em] text-slate-500">Live workspace</span></span>
-              <span className="flex items-center gap-1.5 text-[11px] text-slate-500"><LockKeyhole size={12} /> Only saved in this browser</span>
+              <div className="flex items-center gap-2">
+                {current && <div className="hidden items-center gap-1 sm:flex">
+                  <button type="button" onClick={() => setZoom((value) => Math.max(50, value - 25))} disabled={zoom <= 50} aria-label="Zoom out" className="grid h-7 w-7 place-items-center rounded-md border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-30"><ZoomOut size={13} /></button>
+                  <span className="min-w-10 text-center text-[10px] tabular-nums text-slate-400">{zoom}%</span>
+                  <button type="button" onClick={() => setZoom((value) => Math.min(200, value + 25))} disabled={zoom >= 200} aria-label="Zoom in" className="grid h-7 w-7 place-items-center rounded-md border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-30"><ZoomIn size={13} /></button>
+                  <button type="button" onClick={() => setZoom(100)} className="rounded-md border border-white/10 px-2 py-1.5 text-[10px] text-slate-400 hover:bg-white/10">Reset</button>
+                </div>
+                <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} className="grid h-7 w-7 place-items-center rounded-md border border-white/10 text-slate-300 hover:bg-white/10">{isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}</button>
+                <span className="hidden items-center gap-1.5 text-[11px] text-slate-500 md:flex"><LockKeyhole size={12} /> Only saved in this browser</span>
+              </div>
             </div>
-            <div className={`relative flex min-h-[340px] items-center justify-center overflow-auto bg-[radial-gradient(ellipse_at_center,_rgba(77,54,148,0.18),_rgba(12,14,27,0.96)_68%)] p-4 sm:min-h-[560px] sm:p-8 [&:fullscreen]:flex-1 ${isFullscreen ? "min-h-0" : ""}`}>
+            <div className={`relative flex min-h-[340px] flex-1 items-center justify-center overflow-auto bg-[radial-gradient(ellipse_at_center,_rgba(77,54,148,0.18),_rgba(12,14,27,0.96)_68%)] p-4 sm:min-h-[560px] sm:p-8 ${isFullscreen ? "min-h-0" : ""}`}>
               {current ? (
                 <div className="group relative max-h-[660px] max-w-full">
-                  <img src={current.url} alt={current.prompt} className="max-h-[620px] max-w-full rounded-lg object-contain shadow-[0_18px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/10" />
+                  <img src={current.url} alt={current.prompt} style={{ transform: `scale(${zoom / 100})`, transformOrigin: "center center" }} className="max-h-[620px] max-w-full rounded-lg object-contain shadow-[0_18px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/10 transition-transform duration-200" />
                   <div className="absolute bottom-3 right-3 flex gap-2">
                     <button onClick={() => startEditing(current)} disabled={busy} className="flex items-center gap-2 rounded-lg border border-violet-300/30 bg-[#111326]/90 px-3 py-2.5 text-xs text-white shadow-lg backdrop-blur transition hover:border-violet-200/60 hover:bg-violet-950/90 disabled:opacity-50"><WandSparkles size={14} /> Edit this image</button>
                     <button onClick={() => download(current)} className="flex items-center gap-2 rounded-lg border border-white/15 bg-[#111326]/90 px-3 py-2.5 text-xs text-white shadow-lg backdrop-blur transition hover:border-cyan-200/40 hover:bg-[#1b2038]"><ArrowDownToLine size={14} /> Download</button>
