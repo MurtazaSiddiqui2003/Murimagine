@@ -177,80 +177,81 @@ export default function Home() {
   const selectedRatio = ratioOptions.find((item) => item.id === ratio)!;
 
   return (
-    <main className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-black/[0.06] bg-[#f7f6f3]/90 backdrop-blur-xl">
+    <main className="relative min-h-screen overflow-hidden bg-[#070812] text-[#f4f3ff] selection:bg-violet-500/30">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-0 overflow-hidden"><div className="absolute -top-48 left-[18%] h-[520px] w-[520px] rounded-full bg-violet-700/10 blur-[150px]" /><div className="absolute right-[-12rem] top-[28rem] h-[480px] w-[480px] rounded-full bg-cyan-500/[0.07] blur-[150px]" /><div className="absolute bottom-[-15rem] left-[-10rem] h-[420px] w-[420px] rounded-full bg-fuchsia-600/[0.06] blur-[140px]" /></div>
+      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#080914]/85 backdrop-blur-2xl">
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
           <a href="#" className="flex items-center gap-3" aria-label="Image Atelier home">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#292722] text-[#f5eee3]"><WandSparkles size={18} /></span>
+            <span className="grid h-10 w-10 place-items-center rounded-xl border border-violet-300/20 bg-gradient-to-br from-violet-500 to-blue-600 text-white shadow-[0_0_28px_rgba(124,58,237,0.35)]"><WandSparkles size={19} /></span>
             <span>
-              <span className="block text-[15px] font-semibold tracking-[-0.04em]">Image Atelier</span>
-              <span className="mt-0.5 block text-[10px] uppercase tracking-[0.2em] text-[#858078]">Private creative studio</span>
+              <span className="block text-[15px] font-semibold tracking-[-0.04em] text-white">Murimagine</span>
+              <span className="mt-0.5 block text-[10px] uppercase tracking-[0.2em] text-violet-300/70">AI creative studio</span>
             </span>
           </a>
-          <div className="hidden items-center gap-2 rounded-full border border-[#e5e1d9] bg-white/70 px-3 py-2 text-xs text-[#69665f] sm:flex">
+          <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-slate-300 sm:flex">
             <LockKeyhole size={13} /> Private by default
           </div>
-          <button onClick={() => { setPrompt(""); setError(""); setEditSource(null); }} className="flex items-center gap-2 border border-[#dedad2] bg-white px-3 py-2.5 text-xs font-medium transition hover:bg-[#f1eee8] sm:px-4">
+          <button onClick={() => { setPrompt(""); setError(""); setEditSource(null); }} className="flex items-center gap-2 rounded-lg border border-violet-300/20 bg-violet-500/10 px-3 py-2.5 text-xs font-medium text-violet-100 transition hover:border-violet-300/40 hover:bg-violet-500/20 sm:px-4">
             <Plus size={15} /> <span className="hidden sm:inline">New creation</span><span className="sm:hidden">New</span>
           </button>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-10 lg:py-12">
+      <div className="relative z-10 mx-auto grid max-w-[1500px] gap-7 px-4 py-7 sm:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:py-10">
         <section className="min-w-0">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7956]"><Sparkles size={13} /> Your imagination, rendered</div>
-              <h1 className="max-w-2xl text-3xl font-medium leading-tight tracking-[-0.055em] sm:text-4xl lg:text-[46px]">Make something <span className="font-serif italic text-[#9a7956]">remarkable.</span></h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#77736c]">Describe the image in your head. We’ll turn your words into a visual starting point.</p>
+              <div className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.22em] text-cyan-300"><Sparkles size={13} /> Your imagination, rendered</div>
+              <h1 className="max-w-2xl text-3xl font-semibold leading-tight tracking-[-0.055em] text-white sm:text-4xl lg:text-[48px]">Make something <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-cyan-200 bg-clip-text font-serif italic text-transparent">remarkable.</span></h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">Describe the image in your head. We’ll turn your words into a visual starting point.</p>
             </div>
-            <span className="mb-1 inline-flex items-center gap-2 text-[11px] text-[#8a857d]"><span className="h-1.5 w-1.5 rounded-full bg-[#8e9b7c]" /> Early access · Personal workspace</span>
+            <span className="mb-1 inline-flex items-center gap-2 text-[11px] text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-[#8e9b7c]" /> Early access · Personal workspace</span>
           </div>
 
-          <div className="overflow-hidden border border-[#e5e1da] bg-white shadow-soft">
-            <div className="flex items-center justify-between border-b border-[#efede8] px-4 py-3 sm:px-5">
-              <span className="text-xs font-semibold tracking-wide">Canvas</span>
-              <span className="flex items-center gap-1.5 text-[11px] text-[#8c877f]"><LockKeyhole size={12} /> Only saved in this browser</span>
+          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e1b]/90 shadow-[0_24px_90px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+            <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3.5 sm:px-5">
+              <span className="text-xs font-semibold tracking-wide text-slate-100">Canvas <span className="ml-2 text-[10px] font-normal uppercase tracking-[0.16em] text-slate-500">Live workspace</span></span>
+              <span className="flex items-center gap-1.5 text-[11px] text-slate-500"><LockKeyhole size={12} /> Only saved in this browser</span>
             </div>
-            <div className="relative flex min-h-[340px] items-center justify-center bg-[#f0eee9] p-4 sm:min-h-[490px] sm:p-8">
+            <div className="relative flex min-h-[340px] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,_rgba(77,54,148,0.18),_rgba(12,14,27,0.96)_68%)] p-4 sm:min-h-[560px] sm:p-8">
               {current ? (
                 <div className="group relative max-h-[660px] max-w-full">
-                  <img src={current.url} alt={current.prompt} className="max-h-[620px] max-w-full object-contain shadow-[0_12px_40px_rgba(30,25,18,0.12)]" />
+                  <img src={current.url} alt={current.prompt} className="max-h-[620px] max-w-full rounded-lg object-contain shadow-[0_18px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/10" />
                   <div className="absolute bottom-3 right-3 flex gap-2">
-                    <button onClick={() => startEditing(current)} disabled={busy} className="flex items-center gap-2 border border-white/30 bg-[#24231f]/90 px-3 py-2.5 text-xs text-white backdrop-blur transition hover:bg-black disabled:opacity-50"><WandSparkles size={14} /> Edit this image</button>
-                    <button onClick={() => download(current)} className="flex items-center gap-2 border border-white/30 bg-[#24231f]/90 px-3 py-2.5 text-xs text-white backdrop-blur transition hover:bg-black"><ArrowDownToLine size={14} /> Download</button>
+                    <button onClick={() => startEditing(current)} disabled={busy} className="flex items-center gap-2 rounded-lg border border-violet-300/30 bg-[#111326]/90 px-3 py-2.5 text-xs text-white shadow-lg backdrop-blur transition hover:border-violet-200/60 hover:bg-violet-950/90 disabled:opacity-50"><WandSparkles size={14} /> Edit this image</button>
+                    <button onClick={() => download(current)} className="flex items-center gap-2 rounded-lg border border-white/15 bg-[#111326]/90 px-3 py-2.5 text-xs text-white shadow-lg backdrop-blur transition hover:border-cyan-200/40 hover:bg-[#1b2038]"><ArrowDownToLine size={14} /> Download</button>
                   </div>
                 </div>
               ) : busy ? (
                 <div className="flex max-w-xs flex-col items-center text-center">
-                  <div className="mb-5 grid h-16 w-16 place-items-center rounded-full border border-[#d8d0c3] bg-white"><LoaderCircle className="animate-spin text-[#9a7956]" size={26} /></div>
-                  <h2 className="text-lg font-medium tracking-tight">Creating your image</h2>
-                  <p className="mt-2 text-sm leading-6 text-[#827d74]">The model is working on your prompt. First requests can take longer while the provider wakes up.</p>
-                  <div className="mt-5 h-1 w-40 overflow-hidden bg-[#ded9d0]"><div className="h-full w-1/2 animate-pulse bg-[#9a7956]" /></div>
+                  <div className="mb-5 grid h-16 w-16 place-items-center rounded-2xl border border-violet-300/20 bg-violet-500/10 shadow-[0_0_40px_rgba(139,92,246,0.15)]"><LoaderCircle className="animate-spin text-violet-300" size={26} /></div>
+                  <h2 className="text-lg font-semibold tracking-tight text-white">Creating your image</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-400">The model is working on your prompt. First requests can take longer while the provider wakes up.</p>
+                  <div className="mt-5 h-1 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-violet-500 to-cyan-300" /></div>
                 </div>
               ) : (
                 <div className="flex max-w-sm flex-col items-center text-center">
-                  <div className="relative mb-5 grid h-[82px] w-[82px] place-items-center border border-[#ded8ce] bg-white shadow-sm">
-                    <div className="absolute inset-2 border border-dashed border-[#d6cbbd]" /><ImagePlus size={27} strokeWidth={1.2} className="text-[#9a7956]" />
+                  <div className="relative mb-5 grid h-[82px] w-[82px] place-items-center rounded-2xl border border-violet-300/20 bg-violet-500/10 shadow-[0_0_45px_rgba(124,58,237,0.18)]">
+                    <div className="absolute inset-2 rounded-xl border border-dashed border-violet-300/30" /><ImagePlus size={27} strokeWidth={1.2} className="text-violet-200" />
                   </div>
                   <h2 className="text-lg font-medium tracking-tight">Your next idea starts here</h2>
-                  <p className="mt-2 text-sm leading-6 text-[#858078]">Your generated image will appear here. Start with a prompt or choose an idea from the inspiration panel.</p>
-                  <div className="mt-5 flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#a09a91]"><span className="h-px w-7 bg-[#d9d3c9]" /> Image preview <span className="h-px w-7 bg-[#d9d3c9]" /></div>
+                  <p className="mt-2 text-sm leading-6 text-slate-400">Your generated image will appear here. Start with a prompt or choose an idea from the inspiration panel.</p>
+                  <div className="mt-5 flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-slate-600"><span className="h-px w-7 bg-white/10" /> Image preview <span className="h-px w-7 bg-[#d9d3c9]" /></div>
                 </div>
               )}
             </div>
-            {error && <div role="alert" className="flex items-start gap-2 border-t border-red-100 bg-red-50 px-4 py-3 text-sm leading-5 text-red-800"><X size={16} className="mt-0.5 shrink-0" />{error}</div>}
+            {error && <div role="alert" className="flex items-start gap-2 border-t border-rose-400/20 bg-rose-500/10 px-4 py-3 text-sm leading-5 text-rose-200"><X size={16} className="mt-0.5 shrink-0" />{error}</div>}
             <div className="p-4 sm:p-5">
               <div className="mb-2 flex items-center justify-between gap-3">
-                <label htmlFor="prompt" className="block text-xs font-semibold">{editSource ? "Describe the changes" : "Describe your image"}</label>
-                {editSource && <button type="button" onClick={cancelEditing} className="text-[11px] text-[#8b6259] underline underline-offset-2">Cancel editing</button>}
+                <label htmlFor="prompt" className="block text-xs font-semibold text-slate-200">{editSource ? "Describe the changes" : "Describe your image"}</label>
+                {editSource && <button type="button" onClick={cancelEditing} className="text-[11px] text-rose-300 underline underline-offset-2">Cancel editing</button>}
               </div>
-              <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={1200} rows={4} placeholder={editSource ? "e.g. Change the background to a luxury hotel lobby, keep the person and outfit unchanged..." : "A beautiful editorial photograph of..."} className="w-full resize-y border border-[#e5e1da] bg-[#fdfcfb] px-4 py-3.5 text-sm leading-6 outline-none transition placeholder:text-[#aaa49a] focus:border-[#b49a7b]" />
-              <div className="mt-2 flex justify-between text-[10px] text-[#9a958c]"><span>Be specific about lighting, materials, mood and composition.</span><span>{prompt.length}/1200</span></div>
+              <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={1200} rows={4} placeholder={editSource ? "e.g. Change the background to a luxury hotel lobby, keep the person and outfit unchanged..." : "A beautiful editorial photograph of..."} className="w-full resize-y rounded-xl border border-white/10 bg-[#080a15] px-4 py-3.5 text-sm leading-6 text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-violet-400/60 focus:ring-2 focus:ring-violet-500/10" />
+              <div className="mt-2 flex justify-between text-[10px] text-slate-500"><span>Be specific about lighting, materials, mood and composition.</span><span>{prompt.length}/1200</span></div>
               <div className="mt-5">
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-xs font-semibold">Reference images <span className="font-normal text-[#9a958c]">(optional · up to {editSource ? 3 : 4})</span></label>
-                  <span className="text-[10px] text-[#9a958c]">{references.length + (editSource ? 1 : 0)}/4 added</span>
+                  <label className="block text-xs font-semibold">Reference images <span className="font-normal text-slate-500">(optional · up to {editSource ? 3 : 4})</span></label>
+                  <span className="text-[10px] text-slate-500">{references.length + (editSource ? 1 : 0)}/4 added</span>
                 </div>
                 <input
                   ref={fileRef}
@@ -283,16 +284,16 @@ export default function Home() {
                     }
                     void addReferenceFiles(event.dataTransfer.files);
                   }}
-                  className={`relative flex min-h-[112px] flex-wrap items-center gap-2 border border-dashed p-3 transition-colors ${isDragging ? "border-[#9a7956] bg-[#f3eee6] ring-2 ring-[#c8b69e]/40" : "border-transparent bg-[#fbfaf8]"}`}
+                  className={`relative flex min-h-[112px] flex-wrap items-center gap-2 rounded-xl border border-dashed p-3 transition-colors ${isDragging ? "border-violet-300 bg-violet-500/10 ring-2 ring-violet-400/20" : "border-white/10 bg-[#080a15]"}`}
                 >
                   {references.map((reference) => (
-                    <div key={reference.id} className="group relative h-[82px] w-[82px] overflow-hidden border border-[#e5e1da] bg-[#f0eee9]">
+                    <div key={reference.id} className="group relative h-[82px] w-[82px] overflow-hidden rounded-lg border border-white/10 bg-[#14182a]">
                       <img src={reference.preview} alt={reference.name} className="h-full w-full object-cover" />
-                      <button type="button" onClick={() => removeReference(reference.id)} aria-label={`Remove ${reference.name}`} className="absolute right-1 top-1 grid h-6 w-6 place-items-center bg-[#292722]/90 text-white opacity-100 transition hover:bg-black"><X size={13} /></button>
+                      <button type="button" onClick={() => removeReference(reference.id)} aria-label={`Remove ${reference.name}`} className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-md bg-black/80 text-white opacity-100 transition hover:bg-rose-600"><X size={13} /></button>
                     </div>
                   ))}
                   {references.length < (editSource ? 3 : 4) && (
-                    <button type="button" onClick={() => fileRef.current?.click()} className="flex h-[82px] min-w-[110px] flex-col items-center justify-center gap-1.5 border border-dashed border-[#d8d0c3] bg-[#fbfaf8] px-3 text-[#8b7b66] transition hover:border-[#b49a7b] hover:bg-[#f5f2ec]">
+                    <button type="button" onClick={() => fileRef.current?.click()} className="flex h-[82px] min-w-[110px] flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-violet-300/20 bg-violet-500/[0.06] px-3 text-violet-200/80 transition hover:border-violet-300/50 hover:bg-violet-500/10">
                       <ImagePlus size={19} />
                       <span className="text-[10px] font-medium">Add reference</span>
                     </button>
@@ -303,77 +304,77 @@ export default function Home() {
                     </div>
                   )}
                 </div>
-                <p className="mt-2 text-[10px] leading-5 text-[#9a958c]">{editSource ? "The selected image is automatically included. Add up to 3 more references. " : "Drag and drop images here, or click Add reference. "}JPG, PNG or WebP · up to 4 images total.</p>
+                <p className="mt-2 text-[10px] leading-5 text-slate-500">{editSource ? "The selected image is automatically included. Add up to 3 more references. " : "Drag and drop images here, or click Add reference. "}JPG, PNG or WebP · up to 4 images total.</p>
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="relative">
-                  <button onClick={() => setShowRatios(!showRatios)} className="flex items-center gap-2 border border-[#e5e1da] bg-white px-3 py-2.5 text-xs transition hover:bg-[#f8f6f2]" aria-expanded={showRatios}>
-                    <span className="inline-block h-3 w-3 border border-[#777168]" /> {selectedRatio.label} <span className="text-[#9a958c]">{selectedRatio.size}</span><ChevronDown size={13} />
+                  <button onClick={() => setShowRatios(!showRatios)} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs text-slate-200 transition hover:border-white/20 hover:bg-white/[0.08]" aria-expanded={showRatios}>
+                    <span className="inline-block h-3 w-3 border border-[#777168]" /> {selectedRatio.label} <span className="text-slate-500">{selectedRatio.size}</span><ChevronDown size={13} />
                   </button>
-                  {showRatios && <div className="absolute bottom-full left-0 z-10 mb-2 min-w-[180px] border border-[#e5e1da] bg-white p-1 shadow-lg">
-                    {ratioOptions.map((option) => <button key={option.id} onClick={() => { setRatio(option.id); setShowRatios(false); }} className="flex w-full items-center justify-between px-3 py-2.5 text-xs hover:bg-[#f4f1eb]"><span>{option.label}</span><span className="text-[#9a958c]">{option.size}{ratio === option.id ? " ✓" : ""}</span></button>)}
+                  {showRatios && <div className="absolute bottom-full left-0 z-20 mb-2 min-w-[180px] rounded-xl border border-white/10 bg-[#111426] p-1 shadow-2xl">
+                    {ratioOptions.map((option) => <button key={option.id} onClick={() => { setRatio(option.id); setShowRatios(false); }} className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs text-slate-200 hover:bg-white/[0.07]"><span>{option.label}</span><span className="text-[#9a958c]">{option.size}{ratio === option.id ? " ✓" : ""}</span></button>)}
                   </div>}
                 </div>
-                <button onClick={generate} disabled={!prompt.trim() || busy} className="flex min-w-[155px] items-center justify-center gap-2 bg-[#292722] px-5 py-3 text-xs font-medium text-white transition hover:bg-[#484238] disabled:cursor-not-allowed disabled:opacity-40">
+                <button onClick={generate} disabled={!prompt.trim() || busy} className="flex min-w-[155px] items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-3 text-xs font-semibold text-white shadow-[0_8px_28px_rgba(109,40,217,0.28)] transition hover:brightness-110 hover:shadow-[0_8px_34px_rgba(109,40,217,0.42)] disabled:cursor-not-allowed disabled:opacity-40">
                   {busy ? <><LoaderCircle size={15} className="animate-spin" /> {editSource ? "Editing…" : "Generating…"}</> : editSource ? <><WandSparkles size={15} /> Apply edits <ArrowUpRight size={14} /></> : <><Sparkles size={15} /> Generate image <ArrowUpRight size={14} /> </>}
                 </button>
               </div>
-              <p className="mt-4 text-[10px] leading-5 text-[#9a958c]">Generation depends on provider availability and free quota. This app never switches to a paid provider automatically.</p>
+              <p className="mt-4 text-[10px] leading-5 text-slate-500">Generation depends on provider availability and free quota. This app never switches to a paid provider automatically.</p>
             </div>
           </div>
 
           <section className="mt-10">
             <div className="mb-4 flex items-end justify-between">
-              <div><p className="text-[10px] uppercase tracking-[0.2em] text-[#9a7956]">A little inspiration</p><h2 className="mt-1 text-lg font-medium tracking-tight">Start with an idea</h2></div>
-              <span className="text-[11px] text-[#99938a]">Tap to use a prompt</span>
+              <div><p className="text-[10px] uppercase tracking-[0.2em] text-cyan-300">A little inspiration</p><h2 className="mt-1 text-lg font-semibold tracking-tight text-white">Start with an idea</h2></div>
+              <span className="text-[11px] text-slate-500">Tap to use a prompt</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              {examples.map((example, index) => <button key={example.title} onClick={() => setPrompt(example.prompt)} className="group border border-[#e5e1da] bg-white p-4 text-left transition hover:border-[#c8b69e] hover:shadow-sm">
-                <div className="mb-5 flex h-20 items-center justify-center bg-[#f0eee9] text-[#a18c70]">
+              {examples.map((example, index) => <button key={example.title} onClick={() => setPrompt(example.prompt)} className="group rounded-xl border border-white/10 bg-[#0c0e1b]/90 p-4 text-left transition hover:-translate-y-0.5 hover:border-violet-300/30 hover:bg-[#111426] hover:shadow-[0_12px_35px_rgba(0,0,0,0.25)]">
+                <div className="mb-5 flex h-20 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500/15 via-blue-500/10 to-cyan-400/10 text-violet-200/80">
                   {index === 0 ? <Sparkles size={22} strokeWidth={1.2} /> : index === 1 ? <ImagePlus size={22} strokeWidth={1.2} /> : <WandSparkles size={22} strokeWidth={1.2} />}
                 </div>
-                <div className="flex items-center justify-between gap-2 text-xs font-semibold"><span>{example.title}</span><ArrowUpRight size={13} className="text-[#a59d92] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></div>
-                <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-[#8a857d]">{example.prompt}</p>
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold"><span>{example.title}</span><ArrowUpRight size={13} className="text-slate-500 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-cyan-200" /></div>
+                <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-slate-500">{example.prompt}</p>
               </button>)}
             </div>
           </section>
         </section>
 
         <aside className="min-w-0">
-          <div className="border border-[#e5e1da] bg-white p-5">
+          <div className="rounded-2xl border border-white/10 bg-[#0c0e1b]/90 p-5 backdrop-blur-xl">
             <div className="flex items-center justify-between">
               <div><p className="text-[10px] uppercase tracking-[0.2em] text-[#9a7956]">Workspace</p><h2 className="mt-1 text-lg font-medium tracking-tight">Your creations</h2></div>
-              <span className="grid h-9 w-9 place-items-center border border-[#eeeae3] bg-[#faf9f6]"><Clock3 size={16} className="text-[#938775]" /></span>
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.04]"><Clock3 size={16} className="text-violet-200" /></span>
             </div>
-            <div className="mt-5 flex items-center justify-between border-y border-[#efede8] py-3 text-xs"><span className="text-[#8a857d]">Recent images</span><span className="font-medium">{history.length} / 12</span></div>
+            <div className="mt-5 flex items-center justify-between border-y border-white/[0.07] py-3 text-xs"><span className="text-slate-500">Recent images</span><span className="font-medium">{history.length} / 12</span></div>
             {history.length ? <div className="mt-4 grid grid-cols-2 gap-2">
-              {history.map((item) => <button key={item.id} onClick={() => { setCurrent(item); setPrompt(item.prompt); setRatio(item.ratio); }} className={`group relative overflow-hidden border text-left ${current?.id === item.id ? "border-[#9a7956]" : "border-[#eeeae3]"}`}>
+              {history.map((item) => <button key={item.id} onClick={() => { setCurrent(item); setPrompt(item.prompt); setRatio(item.ratio); }} className={`group relative overflow-hidden rounded-lg border text-left transition ${current?.id === item.id ? "border-violet-300 ring-2 ring-violet-400/20" : "border-white/10 hover:border-white/25"}`}>
                 <img src={item.url} alt="" className="aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-white/90 px-2 py-2 text-[10px] text-[#5f5a52]">{item.prompt}</span>
-                {current?.id === item.id && <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center bg-[#292722] text-white"><Check size={12} /></span>}
+                <span className="absolute inset-x-0 bottom-0 truncate bg-[#080914]/90 px-2 py-2 text-[10px] text-slate-300 backdrop-blur">{item.prompt}</span>
+                {current?.id === item.id && <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-md bg-violet-500 text-white shadow-[0_0_16px_rgba(139,92,246,0.5)]"><Check size={12} /></span>}
               </button>)}
-            </div> : <div className="mt-4 flex min-h-[180px] flex-col items-center justify-center border border-dashed border-[#e4dfd6] bg-[#fbfaf8] px-5 text-center">
-              <ImagePlus size={23} strokeWidth={1.2} className="text-[#a69a88]" />
-              <p className="mt-3 text-xs font-medium">Nothing here just yet</p><p className="mt-1 text-[11px] leading-5 text-[#918b82]">Your generated images will appear here during this session.</p>
+            </div> : <div className="mt-4 flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#080a15] px-5 text-center">
+              <ImagePlus size={23} strokeWidth={1.2} className="text-violet-200/70" />
+              <p className="mt-3 text-xs font-medium text-slate-200">Nothing here just yet</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Your generated images will appear here during this session.</p>
             </div>}
             {history.length > 0 && <div className="mt-4 flex gap-2">
-              <button onClick={() => download(current || history[0])} className="flex flex-1 items-center justify-center gap-2 border border-[#e5e1da] px-3 py-2.5 text-[11px] hover:bg-[#f8f6f2]"><ArrowDownToLine size={13} /> Download selected</button>
-              <button onClick={clearHistory} aria-label="Clear local history" className="border border-[#e5e1da] px-3 py-2.5 text-[11px] text-[#8b6259] hover:bg-red-50"><X size={13} /></button>
+              <button onClick={() => download(current || history[0])} className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2.5 text-[11px] text-slate-200 hover:bg-white/[0.06]"><ArrowDownToLine size={13} /> Download selected</button>
+              <button onClick={clearHistory} aria-label="Clear local history" className="rounded-lg border border-white/10 px-3 py-2.5 text-[11px] text-rose-300 hover:bg-rose-500/10"><X size={13} /></button>
             </div>}
           </div>
-          <div className="mt-4 border border-[#e5e1da] bg-[#eeebe4] p-5">
-            <div className="flex items-center gap-2 text-xs font-semibold"><LockKeyhole size={14} /> Privacy note</div>
-            <p className="mt-2 text-[11px] leading-5 text-[#777168]">Your prompts and image history are stored in this browser only. Image generation requests go to the configured AI provider. Avoid sending sensitive or confidential photos or prompts.</p>
+          <div className="mt-4 rounded-2xl border border-cyan-300/10 bg-gradient-to-br from-cyan-500/[0.07] to-violet-500/[0.06] p-5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-200"><LockKeyhole size={14} /> Privacy note</div>
+            <p className="mt-2 text-[11px] leading-5 text-slate-400">Your prompts and image history are stored in this browser only. Image generation requests go to the configured AI provider. Avoid sending sensitive or confidential photos or prompts.</p>
           </div>
-          <div className="mt-4 px-1">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#a39b90]">MVP status</p>
+          <div className="mt-5 px-1">
+            <p className="text-[10px] uppercase tracking-[0.18em] text-slate-600">MVP status</p>
             <div className="mt-3 space-y-3">
-              {[["Studio interface","Ready"],["Secure server route","Ready"],["AI provider access","Needs setup"],["Persistent cloud library","Later"]].map(([label, status]) => <div key={label} className="flex items-center justify-between text-[11px]"><span className="text-[#777168]">{label}</span><span className={status === "Ready" ? "text-[#6f8061]" : "text-[#9a7956]"}>{status}</span></div>)}
+              {[["Studio interface","Ready"],["Secure server route","Ready"],["AI provider access","Needs setup"],["Persistent cloud library","Later"]].map(([label, status]) => <div key={label} className="flex items-center justify-between text-[11px]"><span className="text-slate-500">{label}</span><span className={status === "Ready" ? "text-emerald-300" : "text-amber-300"}>{status}</span></div>)}
             </div>
           </div>
         </aside>
       </div>
-      <footer className="border-t border-[#e5e1da] px-4 py-6 text-center text-[10px] tracking-wide text-[#a19a90]">IMAGE ATELIER · A PRIVATE CREATIVE SPACE · EARLY MVP</footer>
+      <footer className="relative z-10 border-t border-white/[0.07] px-4 py-6 text-center text-[10px] tracking-[0.18em] text-slate-600">MURIMAGINE · IMAGINE WITHOUT LIMITS · EARLY ACCESS</footer>
     </main>
   );
 }
