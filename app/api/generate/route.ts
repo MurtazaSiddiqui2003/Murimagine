@@ -60,16 +60,30 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: unknown;
+  let formData: FormData;
   try {
-    body = await request.json();
+    formData = await request.formData();
   } catch {
-    return NextResponse.json({ error: "Please send a valid request." }, { status: 400 });
+    return NextResponse.json({ error: "Please send a valid image-generation request." }, { status: 400 });
   }
 
-  const data = body as { prompt?: unknown; aspectRatio?: unknown };
-  const prompt = typeof data.prompt === "string" ? data.prompt.trim() : "";
-  const aspectRatio = typeof data.aspectRatio === "string" ? data.aspectRatio as AspectRatio : "square";
+  const promptValue = formData.get("prompt");
+  const ratioValue = formData.get("aspectRatio");
+  const prompt = typeof promptValue === "string" ? promptValue.trim() : "";
+  const aspectRatio = typeof ratioValue === "string" ? ratioValue as AspectRatio : "square";
+  const referenceImages = formData.getAll("referenceImages").filter((item): item is File => item instanceof File && item.size > 0);
+
+  if (referenceImages.length > 4) {
+    return NextResponse.json({ error: "You can upload up to 4 reference images." }, { status: 400 });
+  }
+  for (const file of referenceImages) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return NextResponse.json({ error: "Reference images must be JPG, PNG, or WebP files." }, { status: 400 });
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return NextResponse.json({ error: "Each reference image must be under 5 MB." }, { status: 400 });
+    }
+  }
 
   if (!prompt) return NextResponse.json({ error: "Describe the image you want to create." }, { status: 400 });
   if (prompt.length > 1200) {
@@ -85,6 +99,14 @@ export async function POST(request: NextRequest) {
     form.set("prompt", `${prompt}\n\nComposition: ${aspectGuidance[aspectRatio]}`);
     form.set("width", String(dimensions[aspectRatio].width));
     form.set("height", String(dimensions[aspectRatio].height));
+    for (const [index, file] of referenceImages.entries()) {
+      const bytes = await file.arrayBuffer();
+      form.append(
+        `input_image_${index}`,
+        new Blob([bytes], { type: file.type }),
+        file.name || `reference-${index + 1}.jpg`,
+      );
+    }
 
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
