@@ -239,7 +239,7 @@ export default function Home() {
                   <span className="min-w-10 text-center text-[10px] tabular-nums text-slate-400">{zoom}%</span>
                   <button type="button" onClick={() => setZoom((value) => Math.min(200, value + 25))} disabled={zoom >= 200} aria-label="Zoom in" className="grid h-7 w-7 place-items-center rounded-md border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-30"><ZoomIn size={13} /></button>
                   <button type="button" onClick={() => setZoom(100)} className="rounded-md border border-white/10 px-2 py-1.5 text-[10px] text-slate-400 hover:bg-white/10">Reset</button>
-                </div>
+                </div>}
                 <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} className="grid h-7 w-7 place-items-center rounded-md border border-white/10 text-slate-300 hover:bg-white/10">{isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}</button>
                 <span className="hidden items-center gap-1.5 text-[11px] text-slate-500 md:flex"><LockKeyhole size={12} /> Only saved in this browser</span>
               </div>
