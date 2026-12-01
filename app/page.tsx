@@ -91,7 +91,7 @@ export default function Home() {
       if (!active) return;
       const items = saved.sort((a, b) => b.createdAt - a.createdAt).slice(0, 12).map((item) => ({ ...item, url: URL.createObjectURL(item.blob) }));
       setHistory(items);
-      if (items[0]) setCurrent(items[0]);
+      // Keep the canvas empty on refresh; saved creations remain available in the gallery.
     }).catch(() => { if (active) setError("Could not load your saved library. Your new images can still be used in this session."); });
     return () => { active = false; };
   }, []);
