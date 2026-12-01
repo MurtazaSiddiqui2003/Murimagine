@@ -4,7 +4,56 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, Clock3, ImagePlus, LoaderCircle, LockKeyhole, Maximize2, Minimize2, Plus, RotateCcw, Sparkles, WandSparkles, X, ZoomIn, ZoomOut } from "lucide-react";
 
 type Ratio = "square" | "portrait" | "landscape" | "tall";
-type Creation = { id: string; url: string; prompt: string; ratio: Ratio; createdAt: number };
+type SavedCreation = { id: string; blob: Blob; prompt: string; ratio: Ratio; createdAt: number };
+type Creation = SavedCreation & { url: string };
+
+const DB_NAME = "murimagine-library";
+const STORE_NAME = "creations";
+function openLibrary(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function readLibrary(): Promise<SavedCreation[]> {
+  const db = await openLibrary();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
+    request.onsuccess = () => { db.close(); resolve(request.result as SavedCreation[]); };
+    request.onerror = () => { db.close(); reject(request.error); };
+  });
+}
+async function writeLibrary(items: SavedCreation[]): Promise<void> {
+  const db = await openLibrary();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    items.forEach((item) => store.put(item));
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+    tx.onabort = () => { db.close(); reject(tx.error); };
+  });
+}
+async function removeFromLibrary(id: string): Promise<void> {
+  const db = await openLibrary();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).delete(id);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function emptyLibrary(): Promise<void> {
+  const db = await openLibrary();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).clear();
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
 type ReferenceImage = { id: string; name: string; preview: string; file: File };
 
 const ratioOptions: { id: Ratio; label: string; size: string }[] = [
@@ -35,6 +84,17 @@ export default function Home() {
   const [zoom, setZoom] = useState(100);
   const canvasRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    readLibrary().then((saved) => {
+      if (!active) return;
+      const items = saved.sort((a, b) => b.createdAt - a.createdAt).slice(0, 12).map((item) => ({ ...item, url: URL.createObjectURL(item.blob) }));
+      setHistory(items);
+      if (items[0]) setCurrent(items[0]);
+    }).catch(() => { if (active) setError("Could not load your saved library. Your new images can still be used in this session."); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     function syncFullscreen() {
@@ -103,10 +163,13 @@ export default function Home() {
     });
   }
 
-  function saveHistory(next: Creation[]) {
-    // Object URLs are intentionally session-only. Do not persist them in localStorage:
-    // they are invalid after reload and would create broken history entries.
+  async function saveHistory(next: Creation[]) {
     setHistory(next);
+    try {
+      await writeLibrary(next.map(({ id, blob, prompt, ratio, createdAt }) => ({ id, blob, prompt, ratio, createdAt })));
+    } catch {
+      setError("Image created, but browser storage is full or unavailable. Download it to keep a copy.");
+    }
   }
 
   async function generate() {
@@ -149,13 +212,14 @@ export default function Home() {
       const creation: Creation = {
         id: crypto.randomUUID(),
         url,
+        blob,
         prompt: prompt.trim(),
         ratio,
         createdAt: Date.now(),
       };
       setCurrent(creation);
       setEditSource(null);
-      saveHistory([creation, ...history.filter((item) => item.id !== creation.id)].slice(0, 12));
+      await saveHistory([creation, ...history.filter((item) => item.id !== creation.id)].slice(0, 12));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -190,10 +254,19 @@ export default function Home() {
     link.remove();
   }
 
-  function clearHistory() {
+  async function deleteCreation(creation: Creation) {
+    URL.revokeObjectURL(creation.url);
+    const next = history.filter((item) => item.id !== creation.id);
+    setHistory(next);
+    if (current?.id === creation.id) setCurrent(next[0] || null);
+    try { await removeFromLibrary(creation.id); } catch { setError("Could not remove that image from browser storage."); }
+  }
+
+  async function clearHistory() {
     history.forEach((item) => URL.revokeObjectURL(item.url));
     setHistory([]);
     setCurrent(null);
+    try { await emptyLibrary(); } catch { setError("Could not clear the saved browser library."); }
   }
 
   const selectedRatio = ratioOptions.find((item) => item.id === ratio)!;
@@ -377,16 +450,19 @@ export default function Home() {
               <div><p className="text-[10px] uppercase tracking-[0.2em] text-[#9a7956]">Workspace</p><h2 className="mt-1 text-lg font-medium tracking-tight">Your creations</h2></div>
               <span className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.04]"><Clock3 size={16} className="text-violet-200" /></span>
             </div>
-            <div className="mt-5 flex items-center justify-between border-y border-white/[0.07] py-3 text-xs"><span className="text-slate-500">Recent images</span><span className="font-medium">{history.length} / 12</span></div>
+            <div className="mt-5 flex items-center justify-between border-y border-white/[0.07] py-3 text-xs"><span className="text-slate-500">Saved in this browser</span><span className="font-medium">{history.length} / 12 · {(history.reduce((total, item) => total + item.blob.size, 0) / (1024 * 1024)).toFixed(1)} MB</span></div>
             {history.length ? <div className="mt-4 grid grid-cols-2 gap-2">
-              {history.map((item) => <button key={item.id} onClick={() => { setCurrent(item); setPrompt(item.prompt); setRatio(item.ratio); }} className={`group relative overflow-hidden rounded-lg border text-left transition ${current?.id === item.id ? "border-violet-300 ring-2 ring-violet-400/20" : "border-white/10 hover:border-white/25"}`}>
-                <img src={item.url} alt="" className="aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-[#080914]/90 px-2 py-2 text-[10px] text-slate-300 backdrop-blur">{item.prompt}</span>
-                {current?.id === item.id && <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-md bg-violet-500 text-white shadow-[0_0_16px_rgba(139,92,246,0.5)]"><Check size={12} /></span>}
-              </button>)}
+              {history.map((item) => <div key={item.id} className={`group relative overflow-hidden rounded-lg border transition ${current?.id === item.id ? "border-violet-300 ring-2 ring-violet-400/20" : "border-white/10 hover:border-white/25"}`}>
+                <button onClick={() => { setCurrent(item); setPrompt(item.prompt); setRatio(item.ratio); }} className="block w-full text-left">
+                  <img src={item.url} alt="" className="aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-[#080914]/90 px-2 py-2 text-[10px] text-slate-300 backdrop-blur">{item.prompt}</span>
+                  {current?.id === item.id && <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-md bg-violet-500 text-white"><Check size={12} /></span>}
+                </button>
+                <button onClick={() => void deleteCreation(item)} aria-label="Delete saved image" title="Delete image" className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-md border border-white/15 bg-black/75 text-white opacity-0 transition hover:bg-rose-600 group-hover:opacity-100 focus:opacity-100"><X size={12} /></button>
+              </div>)}
             </div> : <div className="mt-4 flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#080a15] px-5 text-center">
               <ImagePlus size={23} strokeWidth={1.2} className="text-violet-200/70" />
-              <p className="mt-3 text-xs font-medium text-slate-200">Nothing here just yet</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Your generated images will appear here during this session.</p>
+              <p className="mt-3 text-xs font-medium text-slate-200">Nothing here just yet</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Your generated images will stay saved in this browser.</p>
             </div>}
             {history.length > 0 && <div className="mt-4 flex gap-2">
               <button onClick={() => download(current || history[0])} className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2.5 text-[11px] text-slate-200 hover:bg-white/[0.06]"><ArrowDownToLine size={13} /> Download selected</button>
@@ -395,12 +471,12 @@ export default function Home() {
           </div>
           <div className="mt-4 rounded-2xl border border-cyan-300/10 bg-gradient-to-br from-cyan-500/[0.07] to-violet-500/[0.06] p-5">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-200"><LockKeyhole size={14} /> Privacy note</div>
-            <p className="mt-2 text-[11px] leading-5 text-slate-400">Your prompts and image history are stored in this browser only. Image generation requests go to the configured AI provider. Avoid sending sensitive or confidential photos or prompts.</p>
+            <p className="mt-2 text-[11px] leading-5 text-slate-400">Your prompts and images are stored in this browser using IndexedDB. They remain after refreshes, but clearing browser data can erase them. Image generation requests go to the configured AI provider. Avoid sending sensitive or confidential photos or prompts.</p>
           </div>
           <div className="mt-5 px-1">
             <p className="text-[10px] uppercase tracking-[0.18em] text-slate-600">MVP status</p>
             <div className="mt-3 space-y-3">
-              {[["Studio interface","Ready"],["Secure server route","Ready"],["AI provider access","Needs setup"],["Persistent cloud library","Later"]].map(([label, status]) => <div key={label} className="flex items-center justify-between text-[11px]"><span className="text-slate-500">{label}</span><span className={status === "Ready" ? "text-emerald-300" : "text-amber-300"}>{status}</span></div>)}
+              {[["Studio interface","Ready"],["Secure server route","Ready"],["Browser image library","Ready"],["Cloud sync / accounts","Later"]].map(([label, status]) => <div key={label} className="flex items-center justify-between text-[11px]"><span className="text-slate-500">{label}</span><span className={status === "Ready" ? "text-emerald-300" : "text-amber-300"}>{status}</span></div>)}
             </div>
           </div>
         </aside>
