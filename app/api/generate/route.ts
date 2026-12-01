@@ -5,6 +5,13 @@ export const maxDuration = 60;
 
 type AspectRatio = "square" | "portrait" | "landscape" | "tall";
 
+const dimensions: Record<AspectRatio, { width: number; height: number }> = {
+  square: { width: 1024, height: 1024 },
+  portrait: { width: 832, height: 1216 },
+  landscape: { width: 1216, height: 832 },
+  tall: { width: 768, height: 1344 },
+};
+
 const aspectGuidance: Record<AspectRatio, string> = {
   square: "Compose the image in a balanced square composition.",
   portrait: "Compose the subject vertically, with a portrait-oriented composition.",
@@ -73,19 +80,20 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const model = "@cf/black-forest-labs/flux-1-schnell";
+    const model = "@cf/black-forest-labs/flux-2-klein-4b";
+    const form = new FormData();
+    form.set("prompt", `${prompt}\n\nComposition: ${aspectGuidance[aspectRatio]}`);
+    form.set("width", String(dimensions[aspectRatio].width));
+    form.set("height", String(dimensions[aspectRatio].height));
+
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
       {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiToken}`,
-          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          prompt: `${prompt}\n\nComposition: ${aspectGuidance[aspectRatio]}`,
-          steps: 4,
-        }),
+        body: form,
         cache: "no-store",
         signal: AbortSignal.timeout(55_000),
       },
