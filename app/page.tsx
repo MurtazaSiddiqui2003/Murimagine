@@ -5,6 +5,7 @@ import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, Clock3, ImagePlus, L
 
 type Ratio = "square" | "portrait" | "landscape" | "tall";
 type Creation = { id: string; url: string; prompt: string; ratio: Ratio; createdAt: number };
+type ReferenceImage = { id: string; name: string; preview: string; file: File };
 
 const ratioOptions: { id: Ratio; label: string; size: string }[] = [
   { id: "square", label: "Square", size: "1:1" },
@@ -26,8 +27,57 @@ export default function Home() {
   const [error, setError] = useState("");
   const [current, setCurrent] = useState<Creation | null>(null);
   const [history, setHistory] = useState<Creation[]>([]);
+  const [references, setReferences] = useState<ReferenceImage[]>([]);
   const [showRatios, setShowRatios] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  async function addReferenceFiles(files: FileList | null) {
+    if (!files?.length) return;
+    const remaining = 4 - references.length;
+    if (remaining <= 0) {
+      setError("You can add up to 4 reference images.");
+      return;
+    }
+    const selected = Array.from(files).slice(0, remaining);
+    const added: ReferenceImage[] = [];
+    try {
+      for (const file of selected) {
+        if (!file.type.startsWith("image/")) continue;
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Your browser couldn't process that image.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Couldn't prepare that reference image.")), "image/jpeg", 0.88);
+        });
+        const optimized = new File([blob], `${file.name.replace(/\\.[^.]+$/, "") || "reference"}.jpg`, { type: "image/jpeg" });
+        added.push({
+          id: crypto.randomUUID(),
+          name: file.name,
+          preview: URL.createObjectURL(blob),
+          file: optimized,
+        });
+      }
+      setReferences((current) => [...current, ...added].slice(0, 4));
+      setError("");
+    } catch (err) {
+      added.forEach((item) => URL.revokeObjectURL(item.preview));
+      setError(err instanceof Error ? err.message : "Couldn't process that reference image.");
+    }
+  }
+
+  function removeReference(id: string) {
+    setReferences((current) => {
+      const item = current.find((image) => image.id === id);
+      if (item) URL.revokeObjectURL(item.preview);
+      return current.filter((image) => image.id !== id);
+    });
+  }
 
   function saveHistory(next: Creation[]) {
     // Object URLs are intentionally session-only. Do not persist them in localStorage:
@@ -40,10 +90,13 @@ export default function Home() {
     setBusy(true);
     setError("");
     try {
+      const formData = new FormData();
+      formData.set("prompt", prompt.trim());
+      formData.set("aspectRatio", ratio);
+      references.forEach((reference) => formData.append("referenceImages", reference.file, reference.file.name));
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: prompt.trim(), aspectRatio: ratio }),
+        body: formData,
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -71,7 +124,7 @@ export default function Home() {
     if (!creation) return;
     const link = document.createElement("a");
     link.href = creation.url;
-    link.download = `image-atelier-${creation.id.slice(0, 8)}.png`;
+    link.download = `image-atelier-${creation.id.slice(0, 8)}.jpg`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -150,6 +203,35 @@ export default function Home() {
               <label htmlFor="prompt" className="mb-2 block text-xs font-semibold">Describe your image</label>
               <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={1200} rows={4} placeholder="A beautiful editorial photograph of..." className="w-full resize-y border border-[#e5e1da] bg-[#fdfcfb] px-4 py-3.5 text-sm leading-6 outline-none transition placeholder:text-[#aaa49a] focus:border-[#b49a7b]" />
               <div className="mt-2 flex justify-between text-[10px] text-[#9a958c]"><span>Be specific about lighting, materials, mood and composition.</span><span>{prompt.length}/1200</span></div>
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="block text-xs font-semibold">Reference images <span className="font-normal text-[#9a958c]">(optional · up to 4)</span></label>
+                  <span className="text-[10px] text-[#9a958c]">{references.length}/4 added</span>
+                </div>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="hidden"
+                  onChange={(event) => { void addReferenceFiles(event.target.files); event.target.value = ""; }}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {references.map((reference) => (
+                    <div key={reference.id} className="group relative h-[82px] w-[82px] overflow-hidden border border-[#e5e1da] bg-[#f0eee9]">
+                      <img src={reference.preview} alt={reference.name} className="h-full w-full object-cover" />
+                      <button type="button" onClick={() => removeReference(reference.id)} aria-label={`Remove ${reference.name}`} className="absolute right-1 top-1 grid h-6 w-6 place-items-center bg-[#292722]/90 text-white opacity-100 transition hover:bg-black"><X size={13} /></button>
+                    </div>
+                  ))}
+                  {references.length < 4 && (
+                    <button type="button" onClick={() => fileRef.current?.click()} className="flex h-[82px] min-w-[110px] flex-col items-center justify-center gap-1.5 border border-dashed border-[#d8d0c3] bg-[#fbfaf8] px-3 text-[#8b7b66] transition hover:border-[#b49a7b] hover:bg-[#f5f2ec]">
+                      <ImagePlus size={19} />
+                      <span className="text-[10px] font-medium">Add reference</span>
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-[10px] leading-5 text-[#9a958c]">JPG, PNG or WebP. Images are resized in your browser before being sent for generation.</p>
+              </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="relative">
                   <button onClick={() => setShowRatios(!showRatios)} className="flex items-center gap-2 border border-[#e5e1da] bg-white px-3 py-2.5 text-xs transition hover:bg-[#f8f6f2]" aria-expanded={showRatios}>
