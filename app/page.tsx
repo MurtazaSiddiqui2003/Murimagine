@@ -28,6 +28,7 @@ export default function Home() {
   const [current, setCurrent] = useState<Creation | null>(null);
   const [history, setHistory] = useState<Creation[]>([]);
   const [references, setReferences] = useState<ReferenceImage[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const [showRatios, setShowRatios] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -216,7 +217,31 @@ export default function Home() {
                   className="hidden"
                   onChange={(event) => { void addReferenceFiles(event.target.files); event.target.value = ""; }}
                 />
-                <div className="flex flex-wrap items-center gap-2">
+                <div
+                  onDragEnter={(event) => {
+                    event.preventDefault();
+                    if (references.length < 4) setIsDragging(true);
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = references.length < 4 ? "copy" : "none";
+                    if (references.length < 4) setIsDragging(true);
+                  }}
+                  onDragLeave={(event) => {
+                    event.preventDefault();
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setIsDragging(false);
+                    if (references.length >= 4) {
+                      setError("You can add up to 4 reference images. Remove one before adding another.");
+                      return;
+                    }
+                    void addReferenceFiles(event.dataTransfer.files);
+                  }}
+                  className={`flex min-h-[112px] flex-wrap items-center gap-2 border border-dashed p-3 transition-colors ${isDragging ? "border-[#9a7956] bg-[#f3eee6] ring-2 ring-[#c8b69e]/40" : "border-transparent bg-[#fbfaf8]"}`}
+                >
                   {references.map((reference) => (
                     <div key={reference.id} className="group relative h-[82px] w-[82px] overflow-hidden border border-[#e5e1da] bg-[#f0eee9]">
                       <img src={reference.preview} alt={reference.name} className="h-full w-full object-cover" />
@@ -229,8 +254,13 @@ export default function Home() {
                       <span className="text-[10px] font-medium">Add reference</span>
                     </button>
                   )}
+                  {isDragging && (
+                    <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center">
+                      <span className="border border-[#c8b69e] bg-white/95 px-4 py-2 text-xs font-semibold text-[#7d6245] shadow-sm">Drop images to add as references</span>
+                    </div>
+                  )}
                 </div>
-                <p className="mt-2 text-[10px] leading-5 text-[#9a958c]">JPG, PNG or WebP. Images are resized in your browser before being sent for generation.</p>
+                <p className="mt-2 text-[10px] leading-5 text-[#9a958c]">Drag and drop images here, or click Add reference. JPG, PNG or WebP · up to 4 images.</p>
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="relative">
