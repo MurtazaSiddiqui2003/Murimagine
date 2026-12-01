@@ -26,6 +26,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [current, setCurrent] = useState<Creation | null>(null);
+  const [editSource, setEditSource] = useState<Creation | null>(null);
   const [history, setHistory] = useState<Creation[]>([]);
   const [references, setReferences] = useState<ReferenceImage[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -34,7 +35,7 @@ export default function Home() {
 
   async function addReferenceFiles(files: FileList | null) {
     if (!files?.length) return;
-    const remaining = 4 - references.length;
+    const remaining = 4 - references.length - (editSource ? 1 : 0);
     if (remaining <= 0) {
       setError("You can add up to 4 reference images.");
       return;
@@ -94,7 +95,25 @@ export default function Home() {
       const formData = new FormData();
       formData.set("prompt", prompt.trim());
       formData.set("aspectRatio", ratio);
-      references.forEach((reference) => formData.append("referenceImages", reference.file, reference.file.name));
+      if (editSource) {
+        const sourceResponse = await fetch(editSource.url);
+        if (!sourceResponse.ok) throw new Error("Could not load the selected image for editing.");
+        const sourceBlob = await sourceResponse.blob();
+        const bitmap = await createImageBitmap(sourceBlob);
+        const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Your browser could not prepare the image for editing.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const sourceJpeg = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not prepare the image for editing.")), "image/jpeg", 0.88);
+        });
+        formData.append("referenceImages", new File([sourceJpeg], "image-to-edit.jpg", { type: "image/jpeg" }));
+      }
+      references.slice(0, editSource ? 3 : 4).forEach((reference) => formData.append("referenceImages", reference.file, reference.file.name));
       const response = await fetch("/api/generate", {
         method: "POST",
         body: formData,
@@ -113,12 +132,30 @@ export default function Home() {
         createdAt: Date.now(),
       };
       setCurrent(creation);
+      setEditSource(null);
       saveHistory([creation, ...history.filter((item) => item.id !== creation.id)].slice(0, 12));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function startEditing(creation: Creation | null) {
+    if (!creation || busy) return;
+    setEditSource(creation);
+    setPrompt("");
+    setError("");
+    setReferences((items) => {
+      items.slice(3).forEach((item) => URL.revokeObjectURL(item.preview));
+      return items.slice(0, 3);
+    });
+  }
+
+  function cancelEditing() {
+    setEditSource(null);
+    setPrompt("");
+    setError("");
   }
 
   function download(creation: Creation | null) {
@@ -153,7 +190,7 @@ export default function Home() {
           <div className="hidden items-center gap-2 rounded-full border border-[#e5e1d9] bg-white/70 px-3 py-2 text-xs text-[#69665f] sm:flex">
             <LockKeyhole size={13} /> Private by default
           </div>
-          <button onClick={() => { setPrompt(""); setError(""); }} className="flex items-center gap-2 border border-[#dedad2] bg-white px-3 py-2.5 text-xs font-medium transition hover:bg-[#f1eee8] sm:px-4">
+          <button onClick={() => { setPrompt(""); setError(""); setEditSource(null); }} className="flex items-center gap-2 border border-[#dedad2] bg-white px-3 py-2.5 text-xs font-medium transition hover:bg-[#f1eee8] sm:px-4">
             <Plus size={15} /> <span className="hidden sm:inline">New creation</span><span className="sm:hidden">New</span>
           </button>
         </div>
@@ -179,7 +216,10 @@ export default function Home() {
               {current ? (
                 <div className="group relative max-h-[660px] max-w-full">
                   <img src={current.url} alt={current.prompt} className="max-h-[620px] max-w-full object-contain shadow-[0_12px_40px_rgba(30,25,18,0.12)]" />
-                  <button onClick={() => download(current)} className="absolute bottom-3 right-3 flex items-center gap-2 border border-white/30 bg-[#24231f]/90 px-3 py-2.5 text-xs text-white backdrop-blur transition hover:bg-black"><ArrowDownToLine size={14} /> Download</button>
+                  <div className="absolute bottom-3 right-3 flex gap-2">
+                    <button onClick={() => startEditing(current)} disabled={busy} className="flex items-center gap-2 border border-white/30 bg-[#24231f]/90 px-3 py-2.5 text-xs text-white backdrop-blur transition hover:bg-black disabled:opacity-50"><WandSparkles size={14} /> Edit this image</button>
+                    <button onClick={() => download(current)} className="flex items-center gap-2 border border-white/30 bg-[#24231f]/90 px-3 py-2.5 text-xs text-white backdrop-blur transition hover:bg-black"><ArrowDownToLine size={14} /> Download</button>
+                  </div>
                 </div>
               ) : busy ? (
                 <div className="flex max-w-xs flex-col items-center text-center">
@@ -201,13 +241,16 @@ export default function Home() {
             </div>
             {error && <div role="alert" className="flex items-start gap-2 border-t border-red-100 bg-red-50 px-4 py-3 text-sm leading-5 text-red-800"><X size={16} className="mt-0.5 shrink-0" />{error}</div>}
             <div className="p-4 sm:p-5">
-              <label htmlFor="prompt" className="mb-2 block text-xs font-semibold">Describe your image</label>
-              <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={1200} rows={4} placeholder="A beautiful editorial photograph of..." className="w-full resize-y border border-[#e5e1da] bg-[#fdfcfb] px-4 py-3.5 text-sm leading-6 outline-none transition placeholder:text-[#aaa49a] focus:border-[#b49a7b]" />
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <label htmlFor="prompt" className="block text-xs font-semibold">{editSource ? "Describe the changes" : "Describe your image"}</label>
+                {editSource && <button type="button" onClick={cancelEditing} className="text-[11px] text-[#8b6259] underline underline-offset-2">Cancel editing</button>}
+              </div>
+              <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={1200} rows={4} placeholder={editSource ? "e.g. Change the background to a luxury hotel lobby, keep the person and outfit unchanged..." : "A beautiful editorial photograph of..."} className="w-full resize-y border border-[#e5e1da] bg-[#fdfcfb] px-4 py-3.5 text-sm leading-6 outline-none transition placeholder:text-[#aaa49a] focus:border-[#b49a7b]" />
               <div className="mt-2 flex justify-between text-[10px] text-[#9a958c]"><span>Be specific about lighting, materials, mood and composition.</span><span>{prompt.length}/1200</span></div>
               <div className="mt-5">
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-xs font-semibold">Reference images <span className="font-normal text-[#9a958c]">(optional · up to 4)</span></label>
-                  <span className="text-[10px] text-[#9a958c]">{references.length}/4 added</span>
+                  <label className="block text-xs font-semibold">Reference images <span className="font-normal text-[#9a958c]">(optional · up to {editSource ? 3 : 4})</span></label>
+                  <span className="text-[10px] text-[#9a958c]">{references.length + (editSource ? 1 : 0)}/4 added</span>
                 </div>
                 <input
                   ref={fileRef}
@@ -220,12 +263,12 @@ export default function Home() {
                 <div
                   onDragEnter={(event) => {
                     event.preventDefault();
-                    if (references.length < 4) setIsDragging(true);
+                    if (references.length < (editSource ? 3 : 4)) setIsDragging(true);
                   }}
                   onDragOver={(event) => {
                     event.preventDefault();
-                    event.dataTransfer.dropEffect = references.length < 4 ? "copy" : "none";
-                    if (references.length < 4) setIsDragging(true);
+                    event.dataTransfer.dropEffect = references.length < (editSource ? 3 : 4) ? "copy" : "none";
+                    if (references.length < (editSource ? 3 : 4)) setIsDragging(true);
                   }}
                   onDragLeave={(event) => {
                     event.preventDefault();
@@ -234,8 +277,8 @@ export default function Home() {
                   onDrop={(event) => {
                     event.preventDefault();
                     setIsDragging(false);
-                    if (references.length >= 4) {
-                      setError("You can add up to 4 reference images. Remove one before adding another.");
+                    if (references.length >= (editSource ? 3 : 4)) {
+                      setError(`You can add up to ${editSource ? 3 : 4} additional reference images${editSource ? " while editing" : ""}. Remove one before adding another.`);
                       return;
                     }
                     void addReferenceFiles(event.dataTransfer.files);
@@ -248,7 +291,7 @@ export default function Home() {
                       <button type="button" onClick={() => removeReference(reference.id)} aria-label={`Remove ${reference.name}`} className="absolute right-1 top-1 grid h-6 w-6 place-items-center bg-[#292722]/90 text-white opacity-100 transition hover:bg-black"><X size={13} /></button>
                     </div>
                   ))}
-                  {references.length < 4 && (
+                  {references.length < (editSource ? 3 : 4) && (
                     <button type="button" onClick={() => fileRef.current?.click()} className="flex h-[82px] min-w-[110px] flex-col items-center justify-center gap-1.5 border border-dashed border-[#d8d0c3] bg-[#fbfaf8] px-3 text-[#8b7b66] transition hover:border-[#b49a7b] hover:bg-[#f5f2ec]">
                       <ImagePlus size={19} />
                       <span className="text-[10px] font-medium">Add reference</span>
@@ -260,7 +303,7 @@ export default function Home() {
                     </div>
                   )}
                 </div>
-                <p className="mt-2 text-[10px] leading-5 text-[#9a958c]">Drag and drop images here, or click Add reference. JPG, PNG or WebP · up to 4 images.</p>
+                <p className="mt-2 text-[10px] leading-5 text-[#9a958c]">{editSource ? "The selected image is automatically included. Add up to 3 more references. " : "Drag and drop images here, or click Add reference. "}JPG, PNG or WebP · up to 4 images total.</p>
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="relative">
@@ -272,7 +315,7 @@ export default function Home() {
                   </div>}
                 </div>
                 <button onClick={generate} disabled={!prompt.trim() || busy} className="flex min-w-[155px] items-center justify-center gap-2 bg-[#292722] px-5 py-3 text-xs font-medium text-white transition hover:bg-[#484238] disabled:cursor-not-allowed disabled:opacity-40">
-                  {busy ? <><LoaderCircle size={15} className="animate-spin" /> Generating…</> : <><Sparkles size={15} /> Generate image <ArrowUpRight size={14} /></>}
+                  {busy ? <><LoaderCircle size={15} className="animate-spin" /> {editSource ? "Editing…" : "Generating…"}</> : editSource ? <><WandSparkles size={15} /> Apply edits <ArrowUpRight size={14} /></> : <><Sparkles size={15} /> Generate image <ArrowUpRight size={14} /> </>}
                 </button>
               </div>
               <p className="mt-4 text-[10px] leading-5 text-[#9a958c]">Generation depends on provider availability and free quota. This app never switches to a paid provider automatically.</p>
