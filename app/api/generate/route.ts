@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { InferenceClient } from "@huggingface/inference";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 type AspectRatio = "square" | "portrait" | "landscape" | "tall";
 
-const dimensions: Record<AspectRatio, { width: number; height: number }> = {
-  square: { width: 1024, height: 1024 },
-  portrait: { width: 832, height: 1216 },
-  landscape: { width: 1216, height: 832 },
-  tall: { width: 768, height: 1344 },
+const aspectGuidance: Record<AspectRatio, string> = {
+  square: "Compose the image in a balanced square composition.",
+  portrait: "Compose the subject vertically, with a portrait-oriented composition.",
+  landscape: "Compose the scene horizontally, with a wide landscape composition.",
+  tall: "Compose the subject in a tall, vertical composition.",
 };
 
 // Best-effort per-instance limiter. For a public launch, replace with a shared
@@ -35,10 +34,12 @@ function isRateLimited(key: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const token = process.env.HF_TOKEN;
-  if (!token) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+  if (!accountId || !apiToken) {
     return NextResponse.json(
-      { error: "Image generation is not configured yet. Add HF_TOKEN to your local .env.local file or deployment environment." },
+      { error: "Cloudflare image generation is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to your server environment." },
       { status: 503 },
     );
   }
@@ -67,51 +68,73 @@ export async function POST(request: NextRequest) {
   if (prompt.length > 1200) {
     return NextResponse.json({ error: "Keep your prompt under 1,200 characters." }, { status: 400 });
   }
-  if (!(aspectRatio in dimensions)) {
+  if (!(aspectRatio in aspectGuidance)) {
     return NextResponse.json({ error: "Choose a supported aspect ratio." }, { status: 400 });
   }
 
   try {
-    const client = new InferenceClient(token);
-    const model = process.env.HF_IMAGE_MODEL || "black-forest-labs/FLUX.1-schnell";
-    const imageBlob = await client.textToImage({
-      model,
-      inputs: prompt,
-      parameters: {
-        ...dimensions[aspectRatio],
-        num_inference_steps: 4,
+    const model = "@cf/black-forest-labs/flux-1-schnell";
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompt: `${prompt}\n\nComposition: ${aspectGuidance[aspectRatio]}`,
+          steps: 4,
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(55_000),
       },
-    }, { outputType: "blob" });
+    );
 
-    if (!(imageBlob instanceof Blob) || imageBlob.size === 0) {
-      throw new Error("The provider returned an empty image.");
+    const payload: unknown = await response.json();
+    const result = payload as {
+      success?: boolean;
+      result?: { image?: string };
+      errors?: Array<{ message?: string; code?: number }>;
+    };
+
+    if (!response.ok || !result.success || !result.result?.image) {
+      const providerMessage = result.errors?.map((item) => item.message).filter(Boolean).join("; ") || `Cloudflare returned HTTP ${response.status}`;
+      const lower = providerMessage.toLowerCase();
+      const quotaExceeded = response.status === 429 || lower.includes("daily free allocation") || lower.includes("neurons");
+      const status = quotaExceeded ? 429 : response.status === 401 || response.status === 403 ? 503 : 502;
+      const safeMessage = quotaExceeded
+        ? "Cloudflare's free daily AI allowance or temporary capacity limit has been reached. No image was generated and no paid fallback was used. Please try again after the allowance resets."
+        : status === 503
+          ? "Cloudflare rejected the API token. Check that it has Account → Workers AI → Read permission and belongs to the correct account."
+          : "Cloudflare couldn't generate this image. Please try again shortly.";
+      console.error("Cloudflare Workers AI error:", providerMessage);
+      return NextResponse.json({ error: safeMessage }, { status });
     }
-    if (imageBlob.size > 12 * 1024 * 1024) {
+
+    const imageBuffer = Buffer.from(result.result.image, "base64");
+    if (imageBuffer.length === 0) {
+      throw new Error("Cloudflare returned an empty image.");
+    }
+    if (imageBuffer.length > 12 * 1024 * 1024) {
       throw new Error("The generated image exceeded the response size limit.");
     }
 
-    const buffer = Buffer.from(await imageBlob.arrayBuffer());
-    const contentType = imageBlob.type.startsWith("image/") ? imageBlob.type : "image/png";
-    return new NextResponse(buffer, {
+    return new NextResponse(imageBuffer, {
       status: 200,
       headers: {
-        "Content-Type": contentType,
+        "Content-Type": "image/jpeg",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown provider error";
-    const lower = message.toLowerCase();
-    const outOfCredits = lower.includes("no remaining credits") || lower.includes("purchase pre-paid credits") || lower.includes("insufficient credits");
-    const rateLimited = lower.includes("rate") || lower.includes("quota") || lower.includes("429");
-    const status = outOfCredits ? 402 : rateLimited ? 429 : 502;
-    const safeMessage = outOfCredits
-      ? "Hugging Face image-generation credits are exhausted. No image was generated and no paid fallback was used. Connect a provider with a free allowance or add credits to your Hugging Face account."
-      : rateLimited
-        ? "The image provider rate limit or free quota has been reached. No paid fallback is configured. Please wait and try again later."
-        : "The image provider couldn't complete this request. Check provider availability, token permissions, and server logs.";
-    console.error("Image generation provider error:", message);
-    return NextResponse.json({ error: safeMessage }, { status });
+    console.error("Cloudflare image generation error:", message);
+    const timedOut = message.toLowerCase().includes("timeout");
+    return NextResponse.json(
+      { error: timedOut ? "Image generation took too long. Please try again." : "The image provider couldn't complete this request. Check your Cloudflare configuration and try again." },
+      { status: timedOut ? 504 : 502 },
+    );
   }
 }
