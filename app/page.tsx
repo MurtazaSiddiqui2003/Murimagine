@@ -240,7 +240,7 @@ export default function Home() {
                     }
                     void addReferenceFiles(event.dataTransfer.files);
                   }}
-                  className={`flex min-h-[112px] flex-wrap items-center gap-2 border border-dashed p-3 transition-colors ${isDragging ? "border-[#9a7956] bg-[#f3eee6] ring-2 ring-[#c8b69e]/40" : "border-transparent bg-[#fbfaf8]"}`}
+                  className={`relative flex min-h-[112px] flex-wrap items-center gap-2 border border-dashed p-3 transition-colors ${isDragging ? "border-[#9a7956] bg-[#f3eee6] ring-2 ring-[#c8b69e]/40" : "border-transparent bg-[#fbfaf8]"}`}
                 >
                   {references.map((reference) => (
                     <div key={reference.id} className="group relative h-[82px] w-[82px] overflow-hidden border border-[#e5e1da] bg-[#f0eee9]">
