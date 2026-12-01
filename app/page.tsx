@@ -1,7 +1,7 @@
  "use client";
 
-import { useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, Clock3, ImagePlus, LoaderCircle, LockKeyhole, Plus, Sparkles, WandSparkles, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, Clock3, ImagePlus, LoaderCircle, LockKeyhole, Maximize2, Minimize2, Plus, RotateCcw, Sparkles, WandSparkles, X, ZoomIn, ZoomOut } from "lucide-react";
 
 type Ratio = "square" | "portrait" | "landscape" | "tall";
 type Creation = { id: string; url: string; prompt: string; ratio: Ratio; createdAt: number };
@@ -32,6 +32,25 @@ export default function Home() {
   const [isDragging, setIsDragging] = useState(false);
   const [showRatios, setShowRatios] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function syncFullscreen() {
+      setIsFullscreen(document.fullscreenElement === canvasRef.current);
+    }
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  async function toggleFullscreen() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      if (document.fullscreenElement === canvas) await document.exitFullscreen();
+      else await canvas.requestFullscreen();
+    } catch {
+      setError("Fullscreen mode isn't available in this browser.");
+    }
+  }
 
   async function addReferenceFiles(files: FileList | null) {
     if (!files?.length) return;
@@ -213,7 +232,7 @@ export default function Home() {
               <span className="text-xs font-semibold tracking-wide text-slate-100">Canvas <span className="ml-2 text-[10px] font-normal uppercase tracking-[0.16em] text-slate-500">Live workspace</span></span>
               <span className="flex items-center gap-1.5 text-[11px] text-slate-500"><LockKeyhole size={12} /> Only saved in this browser</span>
             </div>
-            <div className="relative flex min-h-[340px] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,_rgba(77,54,148,0.18),_rgba(12,14,27,0.96)_68%)] p-4 sm:min-h-[560px] sm:p-8">
+            <div className={`relative flex min-h-[340px] items-center justify-center overflow-auto bg-[radial-gradient(ellipse_at_center,_rgba(77,54,148,0.18),_rgba(12,14,27,0.96)_68%)] p-4 sm:min-h-[560px] sm:p-8 [&:fullscreen]:flex-1 ${isFullscreen ? "min-h-0" : ""}`}>
               {current ? (
                 <div className="group relative max-h-[660px] max-w-full">
                   <img src={current.url} alt={current.prompt} className="max-h-[620px] max-w-full rounded-lg object-contain shadow-[0_18px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/10" />
