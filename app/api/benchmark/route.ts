@@ -3,10 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// Keep the benchmark allowlist restricted to the low-cost production model.
 const models = {
   klein: "@cf/black-forest-labs/flux-2-klein-4b",
-  phoenix: "@cf/leonardo/phoenix-1.0",
-  lucid: "@cf/leonardo/lucid-origin",
 } as const;
 
 type ModelKey = keyof typeof models;
@@ -68,42 +67,20 @@ export async function POST(request: NextRequest) {
 
   try {
     let response: Response;
-    if (modelKey === "klein") {
-      const form = new FormData();
-      form.set("prompt", prompt);
-      form.set("width", "1024");
-      form.set("height", "1024");
-      response = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${apiToken}` },
-          body: form,
-          cache: "no-store",
-          signal: AbortSignal.timeout(55_000),
-        },
-      );
-    } else {
-      response = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            prompt,
-            width: 1024,
-            height: 1024,
-            num_steps: 25,
-            seed: 481516,
-          }),
-          cache: "no-store",
-          signal: AbortSignal.timeout(55_000),
-        },
-      );
-    }
+    const form = new FormData();
+    form.set("prompt", prompt);
+    form.set("width", "1024");
+    form.set("height", "1024");
+    response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiToken}` },
+        body: form,
+        cache: "no-store",
+        signal: AbortSignal.timeout(55_000),
+      },
+    );
 
     const contentType = response.headers.get("content-type") || "";
     if (!response.ok) {
@@ -113,7 +90,7 @@ export async function POST(request: NextRequest) {
       };
       const providerMessage = errorBody.errors?.map((item) => item.message).filter(Boolean).join("; ") || errorBody.error || "";
       const lower = providerMessage.toLowerCase();
-      const quota = response.status === 429 || lower.includes("neuron") || lower.includes("daily free allocation");
+      const quota = lower.includes("neuron") || lower.includes("daily free allocation");
       const message = quota
         ? "Cloudflare's free AI allowance or temporary capacity limit was reached. No paid fallback was used."
         : response.status === 401 || response.status === 403
