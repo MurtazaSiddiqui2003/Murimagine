@@ -145,7 +145,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The model returned an empty or oversized image." }, { status: 502 });
     }
 
-    return new NextResponse(imageBuffer, {
+    // Copy into a plain ArrayBuffer so the response body satisfies the Web BodyInit type.
+    const responseBody = new ArrayBuffer(imageBuffer.length);
+    new Uint8Array(responseBody).set(imageBuffer);
+
+    return new NextResponse(responseBody, {
       status: 200,
       headers: {
         "Content-Type": imageType,
