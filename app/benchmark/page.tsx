@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock3, LoaderCircle, Play, ShieldCheck, Sparkles } from "lucide-react";
 
@@ -26,9 +26,6 @@ export default function BenchmarkPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [results, setResults] = useState<Result[]>([]);
-  const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => () => results.forEach((result) => URL.revokeObjectURL(result.url)), [results]);
 
   async function runTest() {
     if (busy) return;
@@ -48,7 +45,6 @@ export default function BenchmarkPage() {
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const duration = Math.round(performance.now() - started);
-      setElapsed(duration);
       setResults((current) => [{ url, duration, model, prompt }, ...current]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The test failed. Please try again.");
@@ -60,7 +56,6 @@ export default function BenchmarkPage() {
   function clearResults() {
     results.forEach((result) => URL.revokeObjectURL(result.url));
     setResults([]);
-    setElapsed(0);
   }
 
   return (
@@ -115,7 +110,7 @@ export default function BenchmarkPage() {
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3"><div><h3 className="text-xs font-semibold">{models.find((item) => item.id === result.model)?.name}</h3><p className="mt-1 text-[10px] text-slate-400">{prompts.find((item) => item.id === result.prompt)?.name}</p></div><span className="flex items-center gap-1 text-[10px] tabular-nums text-cyan-200"><Clock3 size={11} /> {(result.duration / 1000).toFixed(1)}s</span></div>
                   <p className="mt-2 text-[10px] text-slate-600">Run {results.length - index} · 1024 × 1024</p>
-                  <a href={result.url} download={`murimagine-${result.model}-${result.prompt}.png`} className="mt-3 inline-flex rounded-lg border border-white/10 px-3 py-2 text-[10px] text-slate-300 hover:bg-white/[0.05]">Download image</a>
+                  <a href={result.url} download={`murimagine-${result.model}-${result.prompt}.${result.url.startsWith("blob:") ? "png" : "png"}`} className="mt-3 inline-flex rounded-lg border border-white/10 px-3 py-2 text-[10px] text-slate-300 hover:bg-white/[0.05]">Download image</a>
                 </div>
               </article>)}
             </div> : <div className="mt-4 flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#0c0e1b]/70 px-6 text-center">
