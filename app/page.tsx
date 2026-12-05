@@ -1,6 +1,7 @@
  "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, Clock3, ImagePlus, LoaderCircle, LockKeyhole, Maximize2, Minimize2, Plus, RotateCcw, Sparkles, WandSparkles, X, ZoomIn, ZoomOut } from "lucide-react";
 
 type Ratio = "square" | "portrait" | "landscape" | "tall";
@@ -283,8 +284,11 @@ export default function Home() {
               <span className="mt-0.5 block text-[10px] uppercase tracking-[0.2em] text-violet-300/70">AI creative studio</span>
             </span>
           </a>
-          <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-slate-300 sm:flex">
-            <LockKeyhole size={13} /> Private by default
+          <div className="flex items-center gap-3">
+            <Link href="/benchmark" className="rounded-lg border border-cyan-300/20 bg-cyan-400/[0.06] px-3 py-2 text-[11px] font-medium text-cyan-100 transition hover:border-cyan-300/40 hover:bg-cyan-400/10">Model lab</Link>
+            <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-slate-300 sm:flex">
+              <LockKeyhole size={13} /> Private by default
+            </div>
           </div>
           <button onClick={() => { setPrompt(""); setError(""); setEditSource(null); }} className="flex items-center gap-2 rounded-lg border border-violet-300/20 bg-violet-500/10 px-3 py-2.5 text-xs font-medium text-violet-100 transition hover:border-violet-300/40 hover:bg-violet-500/20 sm:px-4">
             <Plus size={15} /> <span className="hidden sm:inline">New creation</span><span className="sm:hidden">New</span>
