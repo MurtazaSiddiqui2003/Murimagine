@@ -41,7 +41,7 @@ export default function BenchmarkPage() {
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const duration = Math.round(performance.now() - started);
-      setResults((current) => [{ url, duration, model, prompt, type: blob.type }, ...current]);
+      setResults((current) => [{ url, duration, model: model.id, prompt, type: blob.type }, ...current]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The test failed. Please try again.");
     } finally {
@@ -110,7 +110,7 @@ export default function BenchmarkPage() {
             </div> : <div className="mt-4 flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#0c0e1b]/70 px-6 text-center">
               <div className="grid h-14 w-14 place-items-center rounded-2xl border border-violet-300/20 bg-violet-500/10"><Sparkles size={22} className="text-violet-200" /></div>
               <h3 className="mt-4 text-sm font-semibold">Your benchmark starts here</h3>
-              <p className="mt-2 max-w-sm text-xs leading-6 text-slate-500">Choose a model and a test prompt, then run it. Generate the same prompt across different models to make a direct visual comparison.</p>
+              <p className="mt-2 max-w-sm text-xs leading-6 text-slate-500">Choose a test prompt and run it with the active production engine. Compare different prompt categories without enabling higher-cost providers.</p>
             </div>}
           </section>
         </div>
