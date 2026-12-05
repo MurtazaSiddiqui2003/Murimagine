@@ -323,8 +323,17 @@ export default function Home() {
                   <img src={current.url} alt={current.prompt} style={{ transform: `scale(${zoom / 100})`, transformOrigin: "center center" }} className="max-h-[620px] max-w-full rounded-lg object-contain shadow-[0_18px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/10 transition-transform duration-200" />
                   <div className="absolute bottom-3 right-3 flex gap-2">
                     <button onClick={() => startEditing(current)} disabled={busy} className="flex items-center gap-2 rounded-lg border border-violet-300/30 bg-[#111326]/90 px-3 py-2.5 text-xs text-white shadow-lg backdrop-blur transition hover:border-violet-200/60 hover:bg-violet-950/90 disabled:opacity-50"><WandSparkles size={14} /> Edit this image</button>
-                    <button onClick={() => download(current)} className="flex items-center gap-2 rounded-lg border border-white/15 bg-[#111326]/90 px-3 py-2.5 text-xs text-white shadow-lg backdrop-blur transition hover:border-cyan-200/40 hover:bg-[#1b2038]"><ArrowDownToLine size={14} /> Download</button>
+                    <button onClick={() => download(current)} disabled={busy} className="flex items-center gap-2 rounded-lg border border-white/15 bg-[#111326]/90 px-3 py-2.5 text-xs text-white shadow-lg backdrop-blur transition hover:border-cyan-200/40 hover:bg-[#1b2038] disabled:opacity-50"><ArrowDownToLine size={14} /> Download</button>
                   </div>
+                  {busy && (
+                    <div role="status" aria-live="polite" className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-[#080914]/75 text-center backdrop-blur-sm">
+                      <div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-violet-300/25 bg-violet-500/15 shadow-[0_0_40px_rgba(139,92,246,0.25)]">
+                        <LoaderCircle className="animate-spin text-violet-200" size={24} />
+                      </div>
+                      <p className="text-sm font-semibold text-white">{editSource ? "Applying your edits" : "Creating a new image"}</p>
+                      <p className="mt-1 text-xs text-slate-300">Your current image is safe while we work</p>
+                    </div>
+                  )}
                 </div>
               ) : busy ? (
                 <div className="flex max-w-xs flex-col items-center text-center">
